@@ -70,7 +70,7 @@
     .btn-copy { background:var(--surface2); border:1px solid var(--border); border-radius:7px; color:var(--text); font-size:13px; font-weight:600; padding:6px 14px; cursor:pointer; transition:background .15s,border-color .15s,color .15s; white-space:nowrap; }
     .btn-copy:hover { border-color:var(--accent); color:var(--accent); }
     .btn-copy.copied { background:var(--green-dk); border-color:var(--green-dk); color:#fff; }
-    .btn-regen { background:transparent; border:1px solid var(--border); border-radius:7px; color:var(--muted); font-size:15px; line-height:1; padding:5px 9px; cursor:pointer; transition:color .15s,border-color .15s; }
+    .btn-regen { background:transparent; border:1px solid var(--border); border-radius:7px; color:var(--muted); font-size:12px; font-weight:600; line-height:1; padding:5px 9px; cursor:pointer; transition:color .15s,border-color .15s; white-space:nowrap; }
     .btn-regen:hover { color:var(--accent); border-color:var(--accent); }
     .vi-label { font-size:10px; color:var(--muted); white-space:nowrap; }
     .btn-dismiss { background:transparent; border:1px solid transparent; border-radius:7px; color:var(--muted); font-size:18px; line-height:1; padding:4px 8px; cursor:pointer; transition:color .15s; }
@@ -91,6 +91,8 @@
     .btn-clear-all:hover { color:var(--red); }
     .empty { text-align:center; padding:40px 0 0; color:var(--muted); font-size:14px; }
     .empty-icon { font-size:32px; margin-bottom:8px; }
+    .reset-link { font-size:11px; color:var(--muted); cursor:pointer; text-decoration:underline; margin-top:3px; display:block; text-align:right; }
+    .reset-link:hover { color:var(--red); }
     @media(max-width:500px) { .row-2{grid-template-columns:1fr} .header-row{flex-direction:column} .settings{width:100%} .setting-name{width:100%} .setting-name input{width:100%;flex:1;} }
   </style>
 </head>
@@ -101,7 +103,10 @@
     <div class="settings">
       <div class="setting-name">
         <label>Your name</label>
-        <input id="sp-name" type="text" placeholder="Your name" />
+        <div style="display:flex;flex-direction:column;">
+          <input id="sp-name" type="text" placeholder="Your name" />
+          <span class="reset-link" onclick="resetName()">Not you? Clear</span>
+        </div>
       </div>
       <div class="setting-name">
         <label>Your phone</label>
@@ -423,7 +428,8 @@ const SUBJ={
 let cat='postsale', msgType='text', cardId=0;
 
 function greeting(){const h=new Date().getHours();return h<12?'morning':h<17?'afternoon':'evening';}
-function spName(){return document.getElementById('sp-name').value.trim()||'your salesperson';}
+function spName(){return document.getElementById('sp-name').value.trim();}
+function spNameOrWarn(){const n=spName();if(!n){shake(document.getElementById('sp-name'));return null;}return n;}
 function phNum(){return document.getElementById('sp-phone').value.trim();}
 function fill(tpl,name,vehicle){return tpl.replace(/{g}/g,greeting()).replace(/{n}/g,name).replace(/{sp}/g,spName()).replace(/{v}/g,vehicle);}
 function buildText(name,vehicle,c,win,vi){const vars=TXT[c][win];return fill(vars[vi%vars.length],name,vehicle);}
@@ -473,6 +479,7 @@ function addCard(){
   const nameEl=document.getElementById('inp-name'),vehicleEl=document.getElementById('inp-vehicle');
   const name=nameEl.value.trim(),vehicle=vehicleEl.value.trim(),win=document.getElementById('inp-window').value;
   let valid=true;
+  if(!spName()){shake(document.getElementById('sp-name'));valid=false;}
   if(!name){shake(nameEl);valid=false;}
   if(!vehicle){shake(vehicleEl);valid=false;}
   if(!valid)return;
@@ -496,7 +503,7 @@ function addCard(){
       <div class="card-actions">
         ${headerCopy}
         <span class="vi-label" id="vi-${id}">1/${total}</span>
-        <button class="btn-regen" onclick="regenCard(${id})" title="Try another version">↺</button>
+        <button class="btn-regen" onclick="regenCard(${id})" title="Try another version">↺ Next</button>
         <button class="btn-dismiss" onclick="dismissCard(${id})">&times;</button>
       </div>
     </div>
@@ -522,10 +529,20 @@ function regenCard(id){
 function copyEl(elId,btn){
   const el=document.getElementById(elId),tmp=document.createElement('div');
   tmp.innerHTML=el.innerHTML.replace(/<br\s*\/?>/gi,'\n');
-  navigator.clipboard.writeText(tmp.textContent).then(()=>{
-    const orig=btn.textContent;btn.textContent='Copied!';btn.classList.add('copied');
-    setTimeout(()=>{btn.textContent=orig;btn.classList.remove('copied');},2000);
-  });
+  const text=tmp.textContent;
+  const finish=()=>{const orig=btn.textContent;btn.textContent='Copied!';btn.classList.add('copied');setTimeout(()=>{btn.textContent=orig;btn.classList.remove('copied');},2000);};
+  if(navigator.clipboard&&window.isSecureContext){
+    navigator.clipboard.writeText(text).then(finish).catch(()=>fallbackCopy(text,finish));
+  } else {
+    fallbackCopy(text,finish);
+  }
+}
+function fallbackCopy(text,cb){
+  const ta=document.createElement('textarea');
+  ta.value=text;ta.style.cssText='position:fixed;top:0;left:0;opacity:0;';
+  document.body.appendChild(ta);ta.focus();ta.select();
+  try{document.execCommand('copy');cb();}catch(e){}
+  document.body.removeChild(ta);
 }
 
 function dismissCard(id){const el=document.getElementById(`card-${id}`);el.style.transition='opacity .15s,transform .15s';el.style.opacity='0';el.style.transform='scale(0.97)';setTimeout(()=>{el.remove();checkEmpty();},150);}
@@ -534,8 +551,9 @@ function checkEmpty(){if(document.querySelectorAll('.card').length)return;docume
 function shake(el){el.classList.add('error');el.focus();setTimeout(()=>el.classList.remove('error'),1600);}
 
 const spEl=document.getElementById('sp-name');
-spEl.value=localStorage.getItem('sp_name')||'Andrew Speitel';
+spEl.value=localStorage.getItem('sp_name')||'';
 spEl.addEventListener('input',()=>localStorage.setItem('sp_name',spEl.value));
+function resetName(){spEl.value='';localStorage.removeItem('sp_name');spEl.focus();}
 
 const phEl=document.getElementById('sp-phone');
 phEl.value=localStorage.getItem('sp_phone')||'';
