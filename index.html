@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Follow-Up Helper</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:#0d0f14; --surface:#161a24; --surface2:#1e2434; --border:#2a3045;
+      --text:#e8eaf0; --muted:#7a8099; --accent:#4f8ef7; --accent-dk:#3a73d4;
+      --green:#34d399; --green-dk:#10b981; --red:#f87171;
+      --c-postsale:#4f8ef7; --c-lost:#f59e0b; --c-showroom:#a78bfa; --c-service:#34d399;
+    }
+    body { background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif; font-size:15px; min-height:100vh; -webkit-font-smoothing:antialiased; }
+    .wrap { max-width:700px; margin:0 auto; padding:24px 16px 60px; }
+    .header-row { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:22px; }
+    header h1 { font-size:20px; font-weight:700; letter-spacing:-.3px; }
+    header p  { font-size:13px; color:var(--muted); margin-top:3px; }
+    .setting-name { display:flex; align-items:center; gap:8px; flex-shrink:0; }
+    .setting-name label { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.6px; color:var(--muted); white-space:nowrap; }
+    .setting-name input { background:var(--surface2); border:1px solid var(--border); border-radius:7px; color:var(--text); font-size:13px; padding:7px 11px; outline:none; width:164px; transition:border-color .15s; }
+    .setting-name input:focus { border-color:var(--accent); }
+    .cat-tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:16px; }
+    .cat-tab { background:var(--surface); border:1px solid var(--border); border-radius:20px; color:var(--muted); font-size:13px; font-weight:600; padding:7px 16px; cursor:pointer; transition:all .15s; white-space:nowrap; }
+    .cat-tab:hover { color:var(--text); border-color:#4a5270; }
+    .cat-tab.active[data-cat="postsale"] { background:rgba(79,142,247,.13); border-color:var(--c-postsale); color:var(--c-postsale); }
+    .cat-tab.active[data-cat="lost"]     { background:rgba(245,158,11,.13);  border-color:var(--c-lost);     color:var(--c-lost); }
+    .cat-tab.active[data-cat="showroom"] { background:rgba(167,139,250,.13); border-color:var(--c-showroom); color:var(--c-showroom); }
+    .cat-tab.active[data-cat="service"]  { background:rgba(52,211,153,.13);  border-color:var(--c-service);  color:var(--c-service); }
+    .form-card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:20px; margin-bottom:20px; }
+    .fields { display:grid; gap:12px; margin-bottom:14px; }
+    .row-2  { grid-template-columns:1fr 1fr; }
+    .field label { display:block; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.6px; color:var(--muted); margin-bottom:5px; }
+    .field input,.field select { width:100%; background:var(--surface2); border:1px solid var(--border); border-radius:8px; color:var(--text); font-size:15px; padding:10px 12px; outline:none; transition:border-color .15s; appearance:none; -webkit-appearance:none; }
+    .field select { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%237a8099' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 12px center; padding-right:36px; }
+    .field input:focus,.field select:focus { border-color:var(--accent); }
+    .field input::placeholder { color:var(--muted); }
+    .field input.error { border-color:var(--red); }
+    .type-row { display:flex; gap:6px; margin-bottom:14px; }
+    .type-btn { flex:1; background:var(--surface2); border:1px solid var(--border); border-radius:8px; color:var(--muted); font-size:13px; font-weight:600; padding:9px 8px; cursor:pointer; transition:all .15s; text-align:center; }
+    .type-btn:hover { color:var(--text); border-color:#4a5270; }
+    .type-btn.active { background:rgba(79,142,247,.13); border-color:var(--accent); color:var(--accent); }
+    .btn-add { width:100%; background:var(--accent); border:none; border-radius:8px; color:#fff; font-size:15px; font-weight:600; padding:11px; cursor:pointer; transition:background .15s,transform .1s; }
+    .btn-add:hover { background:var(--accent-dk); }
+    .btn-add:active { transform:scale(.99); }
+    #cards { display:flex; flex-direction:column; gap:14px; }
+    .card { background:var(--surface); border:1px solid var(--border); border-left-width:3px; border-radius:12px; padding:16px 18px; animation:slideIn .18s ease; }
+    .card[data-cat="postsale"] { border-left-color:var(--c-postsale); }
+    .card[data-cat="lost"]     { border-left-color:var(--c-lost); }
+    .card[data-cat="showroom"] { border-left-color:var(--c-showroom); }
+    .card[data-cat="service"]  { border-left-color:var(--c-service); }
+    @keyframes slideIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+    @keyframes fadeSwap { 0%{opacity:1} 40%{opacity:0} 100%{opacity:1} }
+    .refreshing { animation:fadeSwap .3s ease; }
+    .card-header { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px; }
+    .card-meta { display:flex; align-items:center; gap:7px; min-width:0; flex-wrap:wrap; }
+    .badge { border-radius:20px; font-size:10px; font-weight:700; padding:3px 9px; white-space:nowrap; flex-shrink:0; text-transform:uppercase; letter-spacing:.4px; }
+    .badge-window,.badge-type { background:var(--surface2); border:1px solid var(--border); color:var(--muted); }
+    .card[data-cat="postsale"] .badge-cat { background:rgba(79,142,247,.14); color:var(--c-postsale); }
+    .card[data-cat="lost"]     .badge-cat { background:rgba(245,158,11,.14);  color:var(--c-lost); }
+    .card[data-cat="showroom"] .badge-cat { background:rgba(167,139,250,.14); color:var(--c-showroom); }
+    .card[data-cat="service"]  .badge-cat { background:rgba(52,211,153,.14);  color:var(--c-service); }
+    .card-name { font-size:14px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .card-actions { display:flex; gap:6px; flex-shrink:0; align-items:center; }
+    .btn-copy { background:var(--surface2); border:1px solid var(--border); border-radius:7px; color:var(--text); font-size:13px; font-weight:600; padding:6px 14px; cursor:pointer; transition:background .15s,border-color .15s,color .15s; white-space:nowrap; }
+    .btn-copy:hover { border-color:var(--accent); color:var(--accent); }
+    .btn-copy.copied { background:var(--green-dk); border-color:var(--green-dk); color:#fff; }
+    .btn-regen { background:transparent; border:1px solid var(--border); border-radius:7px; color:var(--muted); font-size:15px; line-height:1; padding:5px 9px; cursor:pointer; transition:color .15s,border-color .15s; }
+    .btn-regen:hover { color:var(--accent); border-color:var(--accent); }
+    .vi-label { font-size:10px; color:var(--muted); white-space:nowrap; }
+    .btn-dismiss { background:transparent; border:1px solid transparent; border-radius:7px; color:var(--muted); font-size:18px; line-height:1; padding:4px 8px; cursor:pointer; transition:color .15s; }
+    .btn-dismiss:hover { color:var(--red); }
+    .msg-section { margin-bottom:10px; }
+    .msg-section:last-child { margin-bottom:0; }
+    .msg-section-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:7px; }
+    .msg-type-label { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.8px; color:var(--muted); }
+    .btn-copy-sm { background:var(--surface2); border:1px solid var(--border); border-radius:6px; color:var(--text); font-size:12px; font-weight:600; padding:4px 12px; cursor:pointer; transition:background .15s,border-color .15s,color .15s; }
+    .btn-copy-sm:hover { border-color:var(--accent); color:var(--accent); }
+    .btn-copy-sm.copied { background:var(--green-dk); border-color:var(--green-dk); color:#fff; }
+    .email-subject { font-size:12px; color:var(--muted); background:var(--surface2); border:1px solid var(--border); border-bottom:none; border-radius:8px 8px 0 0; padding:7px 12px; }
+    .email-subject strong { color:var(--text); }
+    .message-text { font-size:15px; line-height:1.65; background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:13px 14px; user-select:text; }
+    .has-subject .message-text { border-radius:0 0 8px 8px; }
+    .clear-bar { display:flex; justify-content:flex-end; margin-bottom:10px; }
+    .btn-clear-all { background:transparent; border:none; color:var(--muted); font-size:13px; cursor:pointer; padding:4px 0; transition:color .15s; }
+    .btn-clear-all:hover { color:var(--red); }
+    .empty { text-align:center; padding:40px 0 0; color:var(--muted); font-size:14px; }
+    .empty-icon { font-size:32px; margin-bottom:8px; }
+    @media(max-width:500px) { .row-2{grid-template-columns:1fr} .header-row{flex-direction:column} .setting-name input,.setting-name{width:100%} }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header-row">
+    <header><h1>Follow-Up Helper</h1><p>Generate follow-up messages instantly.</p></header>
+    <div class="setting-name">
+      <label>Your name</label>
+      <input id="sp-name" type="text" placeholder="Your name" />
+    </div>
+  </div>
+  <div class="cat-tabs">
+    <button class="cat-tab active" data-cat="postsale" onclick="setCat('postsale')">Post-Sale</button>
+    <button class="cat-tab" data-cat="lost" onclick="setCat('lost')">Lost Deal</button>
+    <button class="cat-tab" data-cat="showroom" onclick="setCat('showroom')">Showroom Visit</button>
+    <button class="cat-tab" data-cat="service" onclick="setCat('service')">Service</button>
+  </div>
+  <div class="form-card">
+    <div class="fields row-2">
+      <div class="field"><label>First Name</label><input id="inp-name" type="text" placeholder="e.g. Sarah" autocomplete="off" /></div>
+      <div class="field"><label>Follow-Up Window</label><select id="inp-window"></select></div>
+    </div>
+    <div class="fields" style="margin-bottom:14px">
+      <div class="field"><label id="vehicle-label">Vehicle (Year / Make / Model)</label><input id="inp-vehicle" type="text" placeholder="e.g. 2024 Toyota Camry" autocomplete="off" /></div>
+    </div>
+    <div class="type-row">
+      <button class="type-btn active" data-type="text" onclick="setType('text')">Text</button>
+      <button class="type-btn" data-type="email" onclick="setType('email')">Email</button>
+      <button class="type-btn" data-type="both" onclick="setType('both')">Both</button>
+    </div>
+    <button class="btn-add" onclick="addCard()">Add Message</button>
+  </div>
+  <div id="clear-bar" class="clear-bar" style="display:none">
+    <button class="btn-clear-all" onclick="clearAll()">Clear all</button>
+  </div>
+  <div id="cards">
+    <div class="empty" id="empty-state"><div class="empty-icon">💬</div>Fill out the form and hit <strong>Add Message</strong>.</div>
+  </div>
+</div>
+<script>
+const WINDOWS = {
+  postsale:[
+    {v:'3days',l:'3 Days',g:'short'},{v:'2weeks',l:'2 Weeks',g:'short'},{v:'1month',l:'1 Month',g:'short'},
+    {v:'6months',l:'6 Months',g:'short'},{v:'1year',l:'1 Year',g:'short'},
+    {v:'18mo',l:'18 Months',g:'long'},{v:'2yr',l:'2 Years',g:'long'},{v:'2.5yr',l:'2.5 Years',g:'long'},
+    {v:'3yr',l:'3 Years',g:'long'},{v:'3.5yr',l:'3.5 Years',g:'long'},{v:'4yr',l:'4 Years',g:'long'},
+    {v:'4.5yr',l:'4.5 Years',g:'long'},{v:'5yr',l:'5 Years',g:'long'},{v:'5.5yr',l:'5.5 Years',g:'long'},
+    {v:'6yr',l:'6 Years',g:'long'},{v:'6.5yr',l:'6.5 Years',g:'long'},{v:'7yr',l:'7 Years',g:'long'},
+    {v:'7.5yr',l:'7.5 Years',g:'long'},{v:'8yr',l:'8 Years',g:'long'},{v:'8.5yr',l:'8.5 Years',g:'long'},
+    {v:'9yr',l:'9 Years',g:'long'},{v:'9.5yr',l:'9.5 Years',g:'long'},{v:'10yr',l:'10 Years',g:'long'},
+  ],
+  lost:[{v:'3days',l:'3 Days'},{v:'1week',l:'1 Week'},{v:'1month',l:'1 Month'},{v:'3months',l:'3 Months'},{v:'6months',l:'6 Months'}],
+  showroom:[{v:'sameday',l:'Same Day'},{v:'3days',l:'3 Days'},{v:'1week',l:'1 Week'},{v:'1month',l:'1 Month'}],
+  service:[{v:'during',l:'During Visit'},{v:'1week',l:'1 Week After'},{v:'1month',l:'1 Month After'},{v:'upgrade',l:'Upgrade Push'}],
+};
+const CAT_LABELS={postsale:'Post-Sale',lost:'Lost Deal',showroom:'Showroom',service:'Service'};
+const VEHICLE_LABELS={postsale:'Vehicle (Year / Make / Model)',lost:'Vehicle of Interest',showroom:'Vehicle of Interest',service:'Their Vehicle (Year / Make / Model)'};
+
+const TXT = {
+  postsale:{
+    '3days':[
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. I wanted to reach out and make sure you\'ve had a smooth experience with the {v} so far. If anything comes up or you have any questions, feel free to reach out.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Hope you\'re loving the {v} so far. Just wanted to make sure everything went smoothly and you didn\'t have any questions after driving it home.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just a quick check-in — hope the {v} has been everything you were expecting. If you have any questions or anything feels off, don\'t hesitate to reach out.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Wanted to make sure your first few days with the {v} have been great. If there\'s anything I can help with, I\'m just a call or text away.',
+    ],
+    '2weeks':[
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. I hope you\'re enjoying the {v}. If you need anything or have any questions down the road, just let me know and we\'ll take care of you.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. It\'s been a couple weeks since you got the {v} — just checking in to see how it\'s been. If there\'s anything at all I can help with, reach out anytime.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Two weeks in with the {v} — hope you\'re still loving it. If there\'s anything I can do to make sure your experience stays great, just reach out.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just wanted to check in and make sure the {v} has been everything you hoped for. If you have any questions, I\'m here.',
+    ],
+    '1month':[
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. It\'s been about a month since you picked up the {v}. Just wanted to check in and make sure everything\'s going well.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. One month down with the {v} — hope you\'re loving it. If anything comes up or you have questions, I\'m always here.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. A month in with the {v} — hoping everything has been smooth. If you ever need anything or have questions about the vehicle, feel free to reach out.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. It\'s been about a month since you got the {v}. If you have any questions or feedback, I\'d love to hear from you. I\'m always here to help.',
+    ],
+    '6months':[
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Can\'t believe it\'s already been six months since you got the {v}. If you know anyone looking for their next vehicle, I\'d really appreciate the referral. And of course, if you need anything with the {v}, you know how to reach me.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Six months in with the {v} — hope it\'s been great. If you ever have friends or family looking for their next vehicle, I\'d really appreciate you sending them my way.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Hard to believe it\'s been six months since you picked up the {v}. Hope you\'re still loving it. If you know anyone who\'s in the market, I\'d really appreciate the referral.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Six months down — hope the {v} has been great. If there\'s anything you need or you know someone looking for a vehicle, don\'t hesitate to reach out.',
+    ],
+    '1year':[
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. It\'s been a full year since you picked up the {v}. Just wanted to reach out and see how you\'ve been. If there\'s anything you need, I\'m here to help.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. A year already — hope the {v} has been everything you expected. Just wanted to say thank you again for your business. If there\'s anything you need, don\'t hesitate to reach out.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. One year with the {v} — hope it\'s been a great ride. I just wanted to reach out and thank you again. If there\'s ever anything you need, I\'m here.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Can\'t believe it\'s been a full year since you drove off in the {v}. Just wanted to check in and say thank you. If you ever need anything, you know how to reach me.',
+    ],
+    '18mo':[
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. It\'s been about a year and a half since you picked up the {v}. Hope it\'s still treating you well. If you\'re ever thinking about a change or know anyone in the market, I\'d love to help.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just reaching out to say hello — it\'s been a year and a half since you got the {v}. If you\'re thinking about your next vehicle or know anyone in the market, I\'d love the opportunity to help.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Year and a half already — just wanted to stay in touch. If you\'re thinking about your next vehicle or have any questions about the {v}, I\'m here whenever you need me.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just checking in — hope the {v} has been treating you well. If there\'s ever anything I can do for you or you\'re thinking about a change, feel free to reach out.',
+    ],
+    '2yr':[
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Two years already — hope the {v} has been great. If you\'re starting to think about your next vehicle or want to know what your trade-in looks like, don\'t hesitate to reach out.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Two years with the {v} — hope it\'s been a great run. If you\'re at all curious about what a trade looks like or want to see what\'s new, I\'m happy to run some numbers.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Two years in — just wanted to reach out and stay in touch. If you\'re thinking about your next vehicle or have any questions, I\'m here.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Hope the {v} has been everything you hoped for over these two years. Whenever you\'re ready to talk about what comes next, I\'d love to help.',
+    ],
+    '2.5yr':[
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Can\'t believe it\'s been two and a half years since you got the {v}. If you\'ve been thinking about an upgrade or a trade-in, it\'s actually a great time to take a look at what\'s out there.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just wanted to stay in touch — two and a half years is a good stretch with any vehicle. If you\'re ever thinking about your next move, I\'d love to connect.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just reaching out after two and a half years — hope everything has been going well with the {v}. If you\'re thinking about a change, I\'d love to connect.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Hope you\'ve been well. Two and a half years is a great run — if you\'re starting to think about what comes next, I\'m here whenever you\'re ready.',
+    ],
+    '3yr':[
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Three years with the {v} — hope it\'s been a solid run. If you\'re at the point where you\'re starting to think about your next vehicle, I\'d love to be your first call.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Three years already — just wanted to reach out and say hello. If the {v} is starting to show its age or you\'re curious about upgrading, let me know and I\'ll take care of you.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Three years with the {v} — you\'ve been a great customer. If you\'re at the point where you\'re thinking about your next vehicle, I\'d love to be the one to help.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just wanted to check in — three years goes fast. If you\'re thinking about making a change or know anyone looking for a vehicle, reach out anytime.',
+    ],
+    '3.5yr':[
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just reaching out to check in — three and a half years since you drove off in the {v}. If you\'re getting close to being ready for something new, let me know and I\'ll take great care of you.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Hope things are going well. If you\'ve been thinking about a new vehicle or want to see what your {v} is worth on trade, I\'m here whenever you\'re ready.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Three and a half years — just wanted to reach out and say hello. If you\'re starting to think about upgrading or trading in the {v}, I\'d love to help when you\'re ready.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Hope everything has been great. If you\'re anywhere near thinking about your next move, now is honestly a good time to see what your options look like.',
+    ],
+    '4yr':[
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Four years with the {v} — that\'s a good stretch. If you\'re thinking about making a move or want to see what your trade-in value looks like, I\'d be happy to get you some numbers.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Four years is a big milestone — just wanted to check in. If you\'re starting to think about something new, I\'d love to help you find the right fit.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Four years already — just wanted to check in and see how things are going. If you\'re ever ready to talk about what comes next, I\'m here.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just staying in touch — four years with the {v} is impressive. Whenever you\'re ready to explore your next vehicle, I\'d love to help.',
+    ],
+    '4.5yr':[
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Hope everything\'s going well. It\'s been four and a half years since you picked up the {v}. If you or anyone you know is in the market, I\'m here and I\'ll make sure you\'re taken care of.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just reaching out to stay in touch. If you\'re ever ready to talk about upgrading the {v} or know someone who\'s in the market, I\'m always here.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Four and a half years — just wanted to reach out and see how you\'ve been. If you\'re ready to talk about your next vehicle or want to see what\'s available, let me know.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Hope things have been great. If you\'re thinking about making a move on the {v} or know someone in the market, I\'m always here.',
+    ],
+    '5yr':[
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Five years — hard to believe. Hope the {v} has been good to you. If you\'re at the point where you\'re thinking about something new, I\'d love the chance to earn your business again.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Five years — that\'s a milestone worth noting. If you\'re thinking about your next vehicle, I\'d love the opportunity to earn your business again. Just say the word.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Five years — that\'s a big deal. Just wanted to reach out and let you know I appreciate your loyalty. If you\'re ever ready for your next vehicle, I\'d love to help.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Half a decade with the {v} — hope it\'s been a great run. If you\'re thinking about what comes next, I\'d love to be your first call.',
+    ],
+    '5.5yr':[
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just wanted to check in and say hello. It\'s been a while since you picked up the {v}. If anything comes to mind or you\'re ready to talk about options, you know where to find me.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Hope everything has been great. Just wanted to touch base — if you\'re thinking about a change or want to see what options look like, I\'m here.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Five and a half years — just wanted to stay in touch. If you\'re thinking about your next vehicle or want to see what options are out there, I\'m here.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Hope everything has been going well. If the {v} has been great and you\'re thinking about an upgrade, let\'s connect — I\'ll take great care of you.',
+    ],
+    '6yr':[
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Six years with the {v} — you\'ve gotten some great miles out of it. If you\'re starting to think about your next vehicle, I\'d love to help you find the right fit.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Six years with the {v} — impressive. If you\'re at the point where you want to explore what\'s out there, I\'d love to walk you through your options.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Six years is a long time — just wanted to reach out and let you know I\'m still here. If you\'re ever ready for something new, I\'d be honored to help.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just staying in touch after six years. If you\'re starting to think about your next vehicle or know someone who is, I\'d love the opportunity to help.',
+    ],
+    '6.5yr':[
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Hope you\'ve been well. If you\'re at the point where the {v} has run its course or you just want to see what\'s out there, reach out anytime — I\'m here.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just checking in after all this time. If you\'re thinking about your next vehicle or know someone who needs help, I\'m still here and I\'ll make sure you\'re taken care of.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Six and a half years — you\'ve been great. If you\'re ready to start thinking about your next vehicle, I\'m here and I\'ll make sure we find the right fit.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Hope everything has been going well with the {v}. Whenever you\'re ready to make a move, just reach out — I\'ll take care of you.',
+    ],
+    '7yr':[
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Seven years — that\'s loyalty. Just wanted to reach out and let you know I\'m still here. If you\'re ready for something new or want to explore your options, I\'d love to connect.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Seven years is a long time — just wanted to reach out and let you know I appreciate your loyalty. If you\'re ever ready for something new, I\'d be honored to help.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Seven years — you\'ve been incredibly loyal and I appreciate it. Whenever you\'re ready for your next vehicle, I\'d love the chance to help.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just reaching out after seven years to say thank you. If you\'re thinking about making a change, let me know — I\'ll make sure we take great care of you.',
+    ],
+    '7.5yr':[
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just checking in after all this time. If you\'re thinking about making a move or know someone who\'s in the market, don\'t hesitate to reach out. Always happy to help.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Hope you\'ve been well. If the {v} is getting up there in miles and you\'ve been thinking about a change, now might be a great time to see what\'s available.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Seven and a half years — just wanted to stay in touch. If you\'re at the point where you\'re thinking about your next vehicle, I\'d love to be your first call.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Hope things have been great. If the {v} has given you a good run and you\'re thinking about what comes next, I\'m here whenever you\'re ready.',
+    ],
+    '8yr':[
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Eight years with the {v} — impressive. If you\'re starting to think about what comes next, I\'d love to be your first call. Let me know how I can help.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Eight years is incredible — you\'ve gotten a lot out of that vehicle. Whenever you\'re ready for your next one, I\'d love to be your first call.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Eight years with the {v} — that\'s impressive loyalty. Whenever you\'re ready for something new, I\'d love to help you find the perfect fit.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just reaching out to say thank you for eight years. If you\'re thinking about your next vehicle, I\'d be honored to help.',
+    ],
+    '8.5yr':[
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Hope things have been great. Just wanted to stay in touch and let you know I\'m always available if you\'re thinking about a new vehicle or have any questions.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just reaching out to stay in touch. If you\'re thinking about making a move on the {v} or want to see what your options look like, I\'m here whenever the time is right.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Eight and a half years — just wanted to check in. If you\'re starting to think about what comes after the {v}, I\'m here and I\'ll make sure you\'re taken care of.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Hope everything has been great. Whenever you\'re ready to start thinking about your next vehicle, just reach out — I\'d love the chance to help.',
+    ],
+    '9yr':[
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Nine years since you picked up the {v} — that\'s incredible. If you\'re ready for something new, I\'d love the opportunity to help you find your next vehicle.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Nine years — you\'ve been incredibly loyal and I really appreciate it. Whenever you\'re ready to talk about your next vehicle, I\'d love the opportunity.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Nine years — that\'s incredible. I just wanted to reach out and thank you for your loyalty. Whenever you\'re ready for your next vehicle, I\'d be honored to help.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just staying in touch after nine years. If you\'re thinking about making a move, I\'d love to be the one you call. I\'ll make sure we take great care of you.',
+    ],
+    '9.5yr':[
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just reaching out to check in. If you\'re at a point where the {v} has done its job and you\'re thinking about your next move, let me know — I\'ll take great care of you.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Hope everything has been great. If you\'re getting close to being ready for something new, just reach out and I\'ll make sure we find the right fit.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Nine and a half years — you\'ve been an amazing customer. If you\'re thinking about your next vehicle or getting close to being ready, I\'d love to connect.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Hope everything has been going well. Whenever you\'re ready to talk about what comes next, just reach out — I\'m always here.',
+    ],
+    '10yr':[
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Ten years since you drove off in the {v} — that\'s a milestone. I just wanted to reach out and say thank you for being such a loyal customer. If you\'re ever ready for your next vehicle, I\'d be honored to help you find it.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Ten years of loyalty means everything. If you\'re ever ready for your next vehicle, I\'d be truly honored to help you. Thank you for trusting me with your business all this time.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Ten years — I don\'t take that for granted. Thank you so much for your loyalty. If you\'re ever ready for your next vehicle, I\'d be truly honored to help you find it.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. A decade with the {v} — that means a lot. I just wanted to reach out and say thank you. Whenever you\'re ready for what comes next, I\'m here.',
+    ],
+  },
+  lost:{
+    '3days':[
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just wanted to follow up from your visit. If you have any questions or want to take another look at the {v}, I\'m here. No pressure at all — just want to make sure you end up in the right vehicle.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just wanted to reach out — no pressure at all. If the timing wasn\'t right or you have any lingering questions about the {v}, I\'m always available to help.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just wanted to check in after your visit. If you have any questions about the {v} or want to look at other options, I\'m here. No obligation — just want to help you find the right vehicle.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Hope you\'ve had a chance to think things over. If there\'s anything I can do to help make your decision easier, just say the word. I\'m here.',
+    ],
+    '1week':[
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Hope you\'re doing well. Just checking in to see if you\'re still in the market. Happy to revisit the {v} or look at other options whenever the timing is right.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just staying in touch. If things have changed or you\'re still weighing your options, I\'d love the chance to work with you. Let me know if there\'s anything I can do.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just a quick check-in — no pressure at all. If you\'re still thinking things over or have questions, I\'m happy to help however I can.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Hope you\'re doing well. If the timing feels closer or you want to revisit any of your options, reach out anytime — I\'d love to help.',
+    ],
+    '1month':[
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. It\'s been about a month since you came in. If you\'re still looking, things may have changed — inventory, incentives, rates — and I\'d love to see if I can put together something that works better.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just a quick check-in — no pressure at all. If you\'re still in the market or the timing has gotten closer, I\'d love to connect and see if we can find something that works.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. A month has gone by — just wanted to stay in touch. If you\'re still looking or the situation has changed, I\'d love to see what I can do for you.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just checking in — no rush at all. If you\'re still in the market and want to take another look, I\'m here. Things change and I may be able to work something out.',
+    ],
+    '3months':[
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just reaching out to see how things are going. If you\'re still in the market or the timing is getting closer, I\'d love to connect and see what we can do.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Hope everything is going well. If you\'re still thinking about the {v} or want to explore other options, I\'m here and happy to help whenever you\'re ready.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Three months since your visit — just wanted to stay on your radar. If you\'re getting closer to making a decision, I\'d love to connect and see what we can put together.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Hope things have been well. If you\'re still in the market or the timing has gotten better, just reach out — I\'m here and I\'ll do my best to make it work.',
+    ],
+    '6months':[
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. It\'s been a while since we last spoke. If you\'re getting close to making a move, I\'d love to be your first call. I\'m still here and I\'ll make sure we take good care of you.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just wanted to stay in touch. A lot can change in six months — if you\'re getting closer to making a move, I\'d love to be your first call.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Six months — just wanted to stay in touch. If you\'re getting to the point where you\'re ready to make a move, I\'d love to be your first call.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Hope everything has been going well. If you\'re still thinking about a vehicle or the timing is finally right, reach out anytime — I\'m here.',
+    ],
+  },
+  showroom:{
+    'sameday':[
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. It was great meeting you today. If you have any questions about the {v} or anything else you saw, feel free to reach out. I\'d love to help get you into the right vehicle.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. It was a pleasure meeting you today. If the {v} caught your eye or you have any questions after looking around, feel free to reach out. Happy to answer anything.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Great meeting you today. If you have any questions as you\'re thinking things over, I\'m here. Happy to help however I can.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. It was a pleasure meeting you today. If there\'s any additional information I can get you on the {v} or anything else, just let me know.',
+    ],
+    '3days':[
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just following up from your visit. Hope you had a chance to think things over. If you want to come back for a test drive or talk numbers on the {v}, I\'m here.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just following up after your visit. If anything has stood out or you want to talk numbers on the {v}, I\'m here. No pressure — just want to help.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just reaching out after your visit. If you have any questions or want to schedule a test drive on the {v}, I\'m here — just say the word.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Hope you\'ve had a chance to think about your visit. If anything stood out or you\'d like to come back and take a closer look, I\'m here whenever it works for you.',
+    ],
+    '1week':[
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just wanted to check in after your visit last week. If the {v} is still on your mind or you have any questions, don\'t hesitate to reach out.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Hope you\'ve had a chance to think things through. If the {v} is still on your mind or you want to come back for another look, I\'d love to see you.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. A week out from your visit — just wanted to check in. If you have any questions or want to talk numbers on the {v}, don\'t hesitate to reach out.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just following up from your visit last week. If anything has come to mind or you\'re ready to take the next step, I\'m here.',
+    ],
+    '1month':[
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. It\'s been about a month since you stopped in. If you\'re still in the market, I\'d love to reconnect. Inventory and incentives have been moving and I may have something that\'s a great fit.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just reaching out to stay in touch. If you\'re still in the market, we\'ve got some great options and I\'d love to find the right fit for you.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. A month since you stopped in — just wanted to stay in touch. If you\'re still in the market, I\'d love to reconnect and find something that works for you.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Hope things have been going well since your visit. If you\'re still looking or the timing has gotten better, reach out anytime — I\'d love to help.',
+    ],
+  },
+  service:{
+    'during':[
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. I saw you\'re in for service today. While you\'re here, if you ever want to talk about options for your next vehicle or have questions about trading in the {v}, I\'m around and happy to help.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Glad to see you in for service. If you\'ve been thinking about your next vehicle while you wait, I\'d love to chat. No obligation — just here if you need anything.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Glad you\'re in for service today. If you have any questions while you\'re here — about the {v} or anything else — I\'m around and happy to help.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Good to see you in today. While you\'re here for service, if there\'s anything on the vehicle side I can help with, don\'t hesitate to find me.',
+    ],
+    '1week':[
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Hope everything is running well with the {v} after your recent service. If you\'re ever thinking about an upgrade, I\'d love to be your first call.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just checking in after your recent service visit. Hope the {v} is running smooth. If you\'re ever thinking about an upgrade or have questions, I\'m here.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Hope your recent service went smoothly and the {v} is running great. If you ever want to talk about your options, I\'m here.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just a quick check-in after your service visit. Hope everything is running smooth. If you ever have questions or want to talk vehicles, I\'m always available.',
+    ],
+    '1month':[
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just checking in after your service visit. Hope the {v} is treating you well. If you\'re ever in the market for something new, don\'t hesitate to reach out.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Hope everything is still running great after your service. If you\'re thinking about a change or have any questions, don\'t hesitate to reach out — I\'m always happy to help.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. A month since your service visit — hope the {v} has been running great. If there\'s anything I can help with or you\'re ever thinking about a change, just reach out.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Hope everything has been running well since your service. If you\'re ever thinking about your next vehicle, I\'d love to help whenever you\'re ready.',
+    ],
+    'upgrade':[
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. You\'ve been a great customer and I\'m always looking out for you. If you\'re at a point where you\'re thinking about making a move on the {v}, now might be a great time to talk. Happy to run some numbers whenever you\'re ready.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. I\'ve been thinking about you and wanted to reach out. If the {v} has been giving you any reason to consider something new, this might be a good time to talk. I can run some numbers and see what makes sense.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just wanted to reach out — you\'ve always been a great customer and I appreciate it. If you\'re at a point where you\'re considering a change from the {v}, I\'d love to talk and see what makes sense.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Hope everything has been great. You\'ve been coming in for service and I always appreciate that loyalty. If an upgrade has crossed your mind, I\'m happy to run some numbers — no pressure.',
+    ],
+  },
+};
+
+const SUBJ={
+  postsale:{'3days':'Quick check-in — your {v}','2weeks':'Checking in from Lancaster Toyota','1month':'One month in — hope the {v} is treating you well','6months':'Six months with your {v}','1year':'One year with your {v}','18mo':'Just checking in — Lancaster Toyota','2yr':'Two years already — checking in','2.5yr':'Thinking of you — Lancaster Toyota','3yr':'Three years with your {v}','3.5yr':'Just reaching out — Lancaster Toyota','4yr':'Four years — checking in','4.5yr':'Thinking of you — Lancaster Toyota','5yr':'Five years — just wanted to reach out','5.5yr':'Just checking in — Lancaster Toyota','6yr':'Six years with your {v}','6.5yr':'Reaching out from Lancaster Toyota','7yr':'Seven years — just thinking of you','7.5yr':'Just checking in — Lancaster Toyota','8yr':'Eight years — checking in','8.5yr':'Reaching out from Lancaster Toyota','9yr':'Nine years — just wanted to say hello','9.5yr':'Just checking in — Lancaster Toyota','10yr':'Ten years — thank you, {n}'},
+  lost:{'3days':'Following up from Lancaster Toyota','1week':'Just checking in — Lancaster Toyota','1month':'Still here whenever you\'re ready','3months':'Checking in from Lancaster Toyota','6months':'Whenever you\'re ready — Lancaster Toyota'},
+  showroom:{'sameday':'Great meeting you today — Lancaster Toyota','3days':'Following up from your visit','1week':'Just checking in — Lancaster Toyota','1month':'Still here whenever you\'re ready'},
+  service:{'during':'While you\'re in for service today','1week':'Following up after your service visit','1month':'Checking in after your service','upgrade':'Thinking of you — Lancaster Toyota'},
+};
+
+let cat='postsale', msgType='text', cardId=0;
+
+function greeting(){const h=new Date().getHours();return h<12?'morning':h<17?'afternoon':'evening';}
+function spName(){return document.getElementById('sp-name').value.trim()||'your salesperson';}
+function fill(tpl,name,vehicle){return tpl.replace(/{g}/g,greeting()).replace(/{n}/g,name).replace(/{sp}/g,spName()).replace(/{v}/g,vehicle);}
+function buildText(name,vehicle,c,win,vi){const vars=TXT[c][win];return fill(vars[vi%vars.length],name,vehicle);}
+function buildEmailBody(name,vehicle,c,win,vi){let body=buildText(name,vehicle,c,win,vi);body=body.replace(/^Good (morning|afternoon|evening) .+?from Lancaster Toyota\. /,'');body=body.charAt(0).toUpperCase()+body.slice(1);return `Hi ${name},\n\n${body}\n\nBest,\n${spName()}\nLancaster Toyota`;}
+function buildSubject(name,vehicle,c,win){return fill(SUBJ[c][win],name,vehicle);}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function nl2br(s){return esc(s).replace(/\n/g,'<br>');}
+
+function setCat(c){
+  cat=c;
+  document.querySelectorAll('.cat-tab').forEach(t=>t.classList.toggle('active',t.dataset.cat===c));
+  const sel=document.getElementById('inp-window'),ws=WINDOWS[c],hasGroups=ws.some(w=>w.g);
+  if(hasGroups){const groups={};ws.forEach(w=>{(groups[w.g]=groups[w.g]||[]).push(w);});const labels={short:'Short-Term',long:'Long-Term'};sel.innerHTML=Object.entries(groups).map(([g,list])=>`<optgroup label="${labels[g]||g}">${list.map(w=>`<option value="${w.v}">${w.l}</option>`).join('')}</optgroup>`).join('');}
+  else{sel.innerHTML=ws.map(w=>`<option value="${w.v}">${w.l}</option>`).join('');}
+  document.getElementById('vehicle-label').textContent=VEHICLE_LABELS[c];
+  document.getElementById('inp-name').focus();
+}
+
+function setType(t){msgType=t;document.querySelectorAll('.type-btn').forEach(b=>b.classList.toggle('active',b.dataset.type===t));}
+
+function buildBody(id,name,vehicle,c,win,type,vi){
+  const total=TXT[c][win].length;
+  const viLabel=`<span class="vi-label">${vi+1}/${total}</span>`;
+  if(type==='text'){const txt=buildText(name,vehicle,c,win,vi);return `<div class="msg-section"><div class="message-text" id="txt-${id}">${esc(txt)}</div></div>`;}
+  if(type==='email'){const subj=buildSubject(name,vehicle,c,win),email=buildEmailBody(name,vehicle,c,win,vi);return `<div class="msg-section has-subject"><div class="email-subject" id="subj-${id}"><strong>Subject:</strong> ${esc(subj)}</div><div class="message-text" id="email-${id}">${nl2br(email)}</div></div>`;}
+  const txt=buildText(name,vehicle,c,win,vi),subj=buildSubject(name,vehicle,c,win),email=buildEmailBody(name,vehicle,c,win,vi);
+  return `<div class="msg-section"><div class="msg-section-head"><span class="msg-type-label">Text</span><button class="btn-copy-sm" onclick="copyEl('txt-${id}',this)">Copy</button></div><div class="message-text" id="txt-${id}">${esc(txt)}</div></div><div class="msg-section has-subject" style="margin-top:12px"><div class="msg-section-head"><span class="msg-type-label">Email</span><button class="btn-copy-sm" onclick="copyEl('email-${id}',this)">Copy</button></div><div class="email-subject" id="subj-${id}"><strong>Subject:</strong> ${esc(subj)}</div><div class="message-text" id="email-${id}">${nl2br(email)}</div></div>`;
+}
+
+function addCard(){
+  const nameEl=document.getElementById('inp-name'),vehicleEl=document.getElementById('inp-vehicle');
+  const name=nameEl.value.trim(),vehicle=vehicleEl.value.trim(),win=document.getElementById('inp-window').value;
+  let valid=true;
+  if(!name){shake(nameEl);valid=false;}
+  if(!vehicle){shake(vehicleEl);valid=false;}
+  if(!valid)return;
+  const id=++cardId,winLabel=WINDOWS[cat].find(w=>w.v===win)?.l||win;
+  const typeLabel={text:'Text',email:'Email',both:'Text + Email'}[msgType];
+  const total=TXT[cat][win].length;
+  const headerCopy=msgType!=='both'?`<button class="btn-copy" onclick="copyEl('${msgType==='email'?'email':'txt'}-${id}',this)">Copy</button>`:'';
+  document.getElementById('empty-state')?.remove();
+  document.getElementById('clear-bar').style.display='flex';
+  const card=document.createElement('div');
+  card.className='card';card.id=`card-${id}`;card.dataset.cat=cat;
+  card.dataset.name=name;card.dataset.vehicle=vehicle;card.dataset.win=win;card.dataset.type=msgType;card.dataset.vi='0';
+  card.innerHTML=`
+    <div class="card-header">
+      <div class="card-meta">
+        <span class="badge badge-cat">${CAT_LABELS[cat]}</span>
+        <span class="badge badge-window">${winLabel}</span>
+        <span class="badge badge-type">${typeLabel}</span>
+        <span class="card-name">${esc(name)} &mdash; ${esc(vehicle)}</span>
+      </div>
+      <div class="card-actions">
+        ${headerCopy}
+        <span class="vi-label" id="vi-${id}">1/${total}</span>
+        <button class="btn-regen" onclick="regenCard(${id})" title="Try another version">↺</button>
+        <button class="btn-dismiss" onclick="dismissCard(${id})">&times;</button>
+      </div>
+    </div>
+    <div id="body-${id}">${buildBody(id,name,vehicle,cat,win,msgType,0)}</div>`;
+  document.getElementById('cards').prepend(card);
+  nameEl.value='';vehicleEl.value='';nameEl.focus();
+}
+
+function regenCard(id){
+  const card=document.getElementById(`card-${id}`);
+  const name=card.dataset.name,vehicle=card.dataset.vehicle,c=card.dataset.cat,win=card.dataset.win,type=card.dataset.type;
+  const total=TXT[c][win].length;
+  const vi=(parseInt(card.dataset.vi)+1)%total;
+  card.dataset.vi=vi;
+  document.getElementById(`vi-${id}`).textContent=`${vi+1}/${total}`;
+  const bodyEl=document.getElementById(`body-${id}`);
+  bodyEl.classList.remove('refreshing');
+  void bodyEl.offsetWidth;
+  bodyEl.classList.add('refreshing');
+  bodyEl.innerHTML=buildBody(id,name,vehicle,c,win,type,vi);
+}
+
+function copyEl(elId,btn){
+  const el=document.getElementById(elId),tmp=document.createElement('div');
+  tmp.innerHTML=el.innerHTML.replace(/<br\s*\/?>/gi,'\n');
+  navigator.clipboard.writeText(tmp.textContent).then(()=>{
+    const orig=btn.textContent;btn.textContent='Copied!';btn.classList.add('copied');
+    setTimeout(()=>{btn.textContent=orig;btn.classList.remove('copied');},2000);
+  });
+}
+
+function dismissCard(id){const el=document.getElementById(`card-${id}`);el.style.transition='opacity .15s,transform .15s';el.style.opacity='0';el.style.transform='scale(0.97)';setTimeout(()=>{el.remove();checkEmpty();},150);}
+function clearAll(){document.querySelectorAll('.card').forEach(c=>c.remove());checkEmpty();}
+function checkEmpty(){if(document.querySelectorAll('.card').length)return;document.getElementById('clear-bar').style.display='none';const e=document.createElement('div');e.className='empty';e.id='empty-state';e.innerHTML='<div class="empty-icon">💬</div>Fill out the form and hit <strong>Add Message</strong>.';document.getElementById('cards').appendChild(e);}
+function shake(el){el.classList.add('error');el.focus();setTimeout(()=>el.classList.remove('error'),1600);}
+
+const spEl=document.getElementById('sp-name');
+spEl.value=localStorage.getItem('sp_name')||'Andrew Speitel';
+spEl.addEventListener('input',()=>localStorage.setItem('sp_name',spEl.value));
+document.getElementById('inp-name').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('inp-vehicle').focus();});
+document.getElementById('inp-vehicle').addEventListener('keydown',e=>{if(e.key==='Enter')addCard();});
+setCat('postsale');
+</script>
+</body>
+</html>
