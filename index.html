@@ -10,14 +10,15 @@
       --bg:#0d0f14; --surface:#161a24; --surface2:#1e2434; --border:#2a3045;
       --text:#e8eaf0; --muted:#7a8099; --accent:#4f8ef7; --accent-dk:#3a73d4;
       --green:#34d399; --green-dk:#10b981; --red:#f87171;
-      --c-postsale:#4f8ef7; --c-lost:#f59e0b; --c-showroom:#a78bfa; --c-service:#34d399;
+      --c-postsale:#4f8ef7; --c-lost:#f59e0b; --c-showroom:#a78bfa; --c-service:#34d399; --c-trade:#fb923c;
     }
     body { background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif; font-size:15px; min-height:100vh; -webkit-font-smoothing:antialiased; }
     .wrap { max-width:700px; margin:0 auto; padding:24px 16px 60px; }
     .header-row { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:22px; }
     header h1 { font-size:20px; font-weight:700; letter-spacing:-.3px; }
     header p  { font-size:13px; color:var(--muted); margin-top:3px; }
-    .setting-name { display:flex; align-items:center; gap:8px; flex-shrink:0; }
+    .settings { display:flex; flex-direction:column; gap:8px; flex-shrink:0; }
+    .setting-name { display:flex; align-items:center; gap:8px; }
     .setting-name label { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.6px; color:var(--muted); white-space:nowrap; }
     .setting-name input { background:var(--surface2); border:1px solid var(--border); border-radius:7px; color:var(--text); font-size:13px; padding:7px 11px; outline:none; width:164px; transition:border-color .15s; }
     .setting-name input:focus { border-color:var(--accent); }
@@ -28,6 +29,7 @@
     .cat-tab.active[data-cat="lost"]     { background:rgba(245,158,11,.13);  border-color:var(--c-lost);     color:var(--c-lost); }
     .cat-tab.active[data-cat="showroom"] { background:rgba(167,139,250,.13); border-color:var(--c-showroom); color:var(--c-showroom); }
     .cat-tab.active[data-cat="service"]  { background:rgba(52,211,153,.13);  border-color:var(--c-service);  color:var(--c-service); }
+    .cat-tab.active[data-cat="trade"]    { background:rgba(251,146,60,.13);  border-color:var(--c-trade);    color:var(--c-trade); }
     .form-card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:20px; margin-bottom:20px; }
     .fields { display:grid; gap:12px; margin-bottom:14px; }
     .row-2  { grid-template-columns:1fr 1fr; }
@@ -37,8 +39,8 @@
     .field input:focus,.field select:focus { border-color:var(--accent); }
     .field input::placeholder { color:var(--muted); }
     .field input.error { border-color:var(--red); }
-    .type-row { display:flex; gap:6px; margin-bottom:14px; }
-    .type-btn { flex:1; background:var(--surface2); border:1px solid var(--border); border-radius:8px; color:var(--muted); font-size:13px; font-weight:600; padding:9px 8px; cursor:pointer; transition:all .15s; text-align:center; }
+    .type-row { display:flex; gap:6px; margin-bottom:14px; flex-wrap:wrap; }
+    .type-btn { flex:1; min-width:58px; background:var(--surface2); border:1px solid var(--border); border-radius:8px; color:var(--muted); font-size:13px; font-weight:600; padding:9px 8px; cursor:pointer; transition:all .15s; text-align:center; }
     .type-btn:hover { color:var(--text); border-color:#4a5270; }
     .type-btn.active { background:rgba(79,142,247,.13); border-color:var(--accent); color:var(--accent); }
     .btn-add { width:100%; background:var(--accent); border:none; border-radius:8px; color:#fff; font-size:15px; font-weight:600; padding:11px; cursor:pointer; transition:background .15s,transform .1s; }
@@ -50,6 +52,7 @@
     .card[data-cat="lost"]     { border-left-color:var(--c-lost); }
     .card[data-cat="showroom"] { border-left-color:var(--c-showroom); }
     .card[data-cat="service"]  { border-left-color:var(--c-service); }
+    .card[data-cat="trade"]    { border-left-color:var(--c-trade); }
     @keyframes slideIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
     @keyframes fadeSwap { 0%{opacity:1} 40%{opacity:0} 100%{opacity:1} }
     .refreshing { animation:fadeSwap .3s ease; }
@@ -61,6 +64,7 @@
     .card[data-cat="lost"]     .badge-cat { background:rgba(245,158,11,.14);  color:var(--c-lost); }
     .card[data-cat="showroom"] .badge-cat { background:rgba(167,139,250,.14); color:var(--c-showroom); }
     .card[data-cat="service"]  .badge-cat { background:rgba(52,211,153,.14);  color:var(--c-service); }
+    .card[data-cat="trade"]    .badge-cat { background:rgba(251,146,60,.14);  color:var(--c-trade); }
     .card-name { font-size:14px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .card-actions { display:flex; gap:6px; flex-shrink:0; align-items:center; }
     .btn-copy { background:var(--surface2); border:1px solid var(--border); border-radius:7px; color:var(--text); font-size:13px; font-weight:600; padding:6px 14px; cursor:pointer; transition:background .15s,border-color .15s,color .15s; white-space:nowrap; }
@@ -87,16 +91,22 @@
     .btn-clear-all:hover { color:var(--red); }
     .empty { text-align:center; padding:40px 0 0; color:var(--muted); font-size:14px; }
     .empty-icon { font-size:32px; margin-bottom:8px; }
-    @media(max-width:500px) { .row-2{grid-template-columns:1fr} .header-row{flex-direction:column} .setting-name input,.setting-name{width:100%} }
+    @media(max-width:500px) { .row-2{grid-template-columns:1fr} .header-row{flex-direction:column} .settings{width:100%} .setting-name{width:100%} .setting-name input{width:100%;flex:1;} }
   </style>
 </head>
 <body>
 <div class="wrap">
   <div class="header-row">
     <header><h1>Follow-Up Helper</h1><p>Generate follow-up messages instantly.</p></header>
-    <div class="setting-name">
-      <label>Your name</label>
-      <input id="sp-name" type="text" placeholder="Your name" />
+    <div class="settings">
+      <div class="setting-name">
+        <label>Your name</label>
+        <input id="sp-name" type="text" placeholder="Your name" />
+      </div>
+      <div class="setting-name">
+        <label>Your phone</label>
+        <input id="sp-phone" type="tel" placeholder="717-000-0000" />
+      </div>
     </div>
   </div>
   <div class="cat-tabs">
@@ -104,6 +114,7 @@
     <button class="cat-tab" data-cat="lost" onclick="setCat('lost')">Lost Deal</button>
     <button class="cat-tab" data-cat="showroom" onclick="setCat('showroom')">Showroom Visit</button>
     <button class="cat-tab" data-cat="service" onclick="setCat('service')">Service</button>
+    <button class="cat-tab" data-cat="trade" onclick="setCat('trade')">Trade-In</button>
   </div>
   <div class="form-card">
     <div class="fields row-2">
@@ -117,6 +128,7 @@
       <button class="type-btn active" data-type="text" onclick="setType('text')">Text</button>
       <button class="type-btn" data-type="email" onclick="setType('email')">Email</button>
       <button class="type-btn" data-type="both" onclick="setType('both')">Both</button>
+      <button class="type-btn" data-type="call" onclick="setType('call')">Call</button>
     </div>
     <button class="btn-add" onclick="addCard()">Add Message</button>
   </div>
@@ -142,9 +154,10 @@ const WINDOWS = {
   lost:[{v:'3days',l:'3 Days'},{v:'1week',l:'1 Week'},{v:'1month',l:'1 Month'},{v:'3months',l:'3 Months'},{v:'6months',l:'6 Months'}],
   showroom:[{v:'sameday',l:'Same Day'},{v:'3days',l:'3 Days'},{v:'1week',l:'1 Week'},{v:'1month',l:'1 Month'}],
   service:[{v:'during',l:'During Visit'},{v:'1week',l:'1 Week After'},{v:'1month',l:'1 Month After'},{v:'upgrade',l:'Upgrade Push'}],
+  trade:[{v:'inquiry',l:'Initial Inquiry'},{v:'3days',l:'3 Days'},{v:'1week',l:'1 Week'},{v:'1month',l:'1 Month'}],
 };
-const CAT_LABELS={postsale:'Post-Sale',lost:'Lost Deal',showroom:'Showroom',service:'Service'};
-const VEHICLE_LABELS={postsale:'Vehicle (Year / Make / Model)',lost:'Vehicle of Interest',showroom:'Vehicle of Interest',service:'Their Vehicle (Year / Make / Model)'};
+const CAT_LABELS={postsale:'Post-Sale',lost:'Lost Deal',showroom:'Showroom',service:'Service',trade:'Trade-In'};
+const VEHICLE_LABELS={postsale:'Vehicle (Year / Make / Model)',lost:'Vehicle of Interest',showroom:'Vehicle of Interest',service:'Their Vehicle (Year / Make / Model)',trade:'Their Trade-in (Year / Make / Model)'};
 
 const TXT = {
   postsale:{
@@ -371,6 +384,32 @@ const TXT = {
       'Good {g} {n}, this is {sp} from Lancaster Toyota. Hope everything has been great. You\'ve been coming in for service and I always appreciate that loyalty. If an upgrade has crossed your mind, I\'m happy to run some numbers — no pressure.',
     ],
   },
+  trade:{
+    'inquiry':[
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Thanks for reaching out about trading in your {v}. I\'d love to get you a real number on it — our appraisal is free and usually takes about 15 minutes. When does that work for you?',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Glad you reached out about the {v}. The best way to get you an accurate number is to bring it in — I can usually get you an appraisal and look at your options the same visit. What does your schedule look like?',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Thanks for reaching out. I\'d love to take a look at the {v} and get you a fair appraisal — no obligation at all. If you can swing by this week, I\'ll make sure we take care of you.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Happy to help with the {v}. Our appraisals are free and there\'s no pressure — we just want to make sure you know what it\'s worth. When\'s a good time to bring it in?',
+    ],
+    '3days':[
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just following up on your trade-in inquiry for the {v}. If you haven\'t had a chance to come in yet, I\'d love to get you an appraisal — just let me know what works.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just checking back in on the {v}. If you\'re still thinking about trading it in, I\'m here whenever you\'re ready to bring it by.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just wanted to follow up about the {v}. If you\'d like to move forward with an appraisal, I can usually get you in and out quickly — let me know what works.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Checking back in on the {v}. Whenever you\'re ready to come in for an appraisal, just reach out and I\'ll make sure we get you taken care of.',
+    ],
+    '1week':[
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just wanted to stay in touch about the {v}. If you\'re still thinking about trading it in, I\'m here and happy to help whenever the timing works.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Hope everything is going well. If you\'re still thinking about the {v} and what it\'s worth, reach out anytime — I\'d love to help you figure out your options.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just checking in on the {v}. No pressure at all — if the timing wasn\'t right last week, I\'m still here whenever you\'re ready.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just reaching out to see if you\'re still thinking about trading in the {v}. If you have any questions or want to set up an appraisal, I\'m always here.',
+    ],
+    '1month':[
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just wanted to stay in touch about the {v}. If you\'re still thinking about making a change, it\'s a good time to come in — market values have been moving and I\'d love to see what we can do.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. A month has gone by — just wanted to check in on the {v}. If you\'re still thinking about trading it in, I\'m here and happy to help you figure out your options.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Just reaching out to see if you\'re still thinking about the {v}. If the timing feels closer, I\'d love to reconnect and see what we can put together.',
+      'Good {g} {n}, this is {sp} from Lancaster Toyota. Hope things have been going well. If you\'re still thinking about trading in the {v}, reach out anytime — I\'m always here and I\'ll make sure we take good care of you.',
+    ],
+  },
 };
 
 const SUBJ={
@@ -378,16 +417,32 @@ const SUBJ={
   lost:{'3days':'Following up from Lancaster Toyota','1week':'Just checking in — Lancaster Toyota','1month':'Still here whenever you\'re ready','3months':'Checking in from Lancaster Toyota','6months':'Whenever you\'re ready — Lancaster Toyota'},
   showroom:{'sameday':'Great meeting you today — Lancaster Toyota','3days':'Following up from your visit','1week':'Just checking in — Lancaster Toyota','1month':'Still here whenever you\'re ready'},
   service:{'during':'While you\'re in for service today','1week':'Following up after your service visit','1month':'Checking in after your service','upgrade':'Thinking of you — Lancaster Toyota'},
+  trade:{'inquiry':'Trade-in appraisal — {v} — Lancaster Toyota','3days':'Following up on your {v} — Lancaster Toyota','1week':'Still here whenever you\'re ready — Lancaster Toyota','1month':'Checking in — {v} — Lancaster Toyota'},
 };
 
 let cat='postsale', msgType='text', cardId=0;
 
 function greeting(){const h=new Date().getHours();return h<12?'morning':h<17?'afternoon':'evening';}
 function spName(){return document.getElementById('sp-name').value.trim()||'your salesperson';}
+function phNum(){return document.getElementById('sp-phone').value.trim();}
 function fill(tpl,name,vehicle){return tpl.replace(/{g}/g,greeting()).replace(/{n}/g,name).replace(/{sp}/g,spName()).replace(/{v}/g,vehicle);}
 function buildText(name,vehicle,c,win,vi){const vars=TXT[c][win];return fill(vars[vi%vars.length],name,vehicle);}
 function buildEmailBody(name,vehicle,c,win,vi){let body=buildText(name,vehicle,c,win,vi);body=body.replace(/^Good (morning|afternoon|evening) .+?from Lancaster Toyota\. /,'');body=body.charAt(0).toUpperCase()+body.slice(1);return `Hi ${name},\n\n${body}\n\nBest,\n${spName()}\nLancaster Toyota`;}
 function buildSubject(name,vehicle,c,win){return fill(SUBJ[c][win],name,vehicle);}
+function buildCallLive(name,vehicle,c,win,vi){
+  let body=buildText(name,vehicle,c,win,vi);
+  body=body.replace(/^Good (morning|afternoon|evening) [^,]+, this is [^.]+ from Lancaster Toyota\. /,'');
+  body=body.charAt(0).toUpperCase()+body.slice(1);
+  return `Hi ${name}! It's ${spName()} over at Lancaster Toyota — hope I'm not catching you at a bad time. ${body}`;
+}
+function buildCallVM(name,vehicle,c,win,vi){
+  let body=buildText(name,vehicle,c,win,vi);
+  body=body.replace(/^Good (morning|afternoon|evening) [^,]+, this is [^.]+ from Lancaster Toyota\. /,'');
+  const first=(body.match(/^[^.!?]+[.!?]/)||[body.split('.')[0]+'.'])[0].trim();
+  const ph=phNum();
+  const cb=ph?` Give me a call back at ${ph} when you get a chance.`:' Give me a call back when you get a chance.';
+  return `Hey ${name}, this is ${spName()} from Lancaster Toyota. ${first}${cb} Thanks — have a great ${greeting()}!`;
+}
 function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function nl2br(s){return esc(s).replace(/\n/g,'<br>');}
 
@@ -404,10 +459,12 @@ function setCat(c){
 function setType(t){msgType=t;document.querySelectorAll('.type-btn').forEach(b=>b.classList.toggle('active',b.dataset.type===t));}
 
 function buildBody(id,name,vehicle,c,win,type,vi){
-  const total=TXT[c][win].length;
-  const viLabel=`<span class="vi-label">${vi+1}/${total}</span>`;
   if(type==='text'){const txt=buildText(name,vehicle,c,win,vi);return `<div class="msg-section"><div class="message-text" id="txt-${id}">${esc(txt)}</div></div>`;}
   if(type==='email'){const subj=buildSubject(name,vehicle,c,win),email=buildEmailBody(name,vehicle,c,win,vi);return `<div class="msg-section has-subject"><div class="email-subject" id="subj-${id}"><strong>Subject:</strong> ${esc(subj)}</div><div class="message-text" id="email-${id}">${nl2br(email)}</div></div>`;}
+  if(type==='call'){
+    const live=buildCallLive(name,vehicle,c,win,vi),vm=buildCallVM(name,vehicle,c,win,vi);
+    return `<div class="msg-section"><div class="msg-section-head"><span class="msg-type-label">Live Answer</span><button class="btn-copy-sm" onclick="copyEl('call-live-${id}',this)">Copy</button></div><div class="message-text" id="call-live-${id}">${esc(live)}</div></div><div class="msg-section" style="margin-top:12px"><div class="msg-section-head"><span class="msg-type-label">Voicemail</span><button class="btn-copy-sm" onclick="copyEl('call-vm-${id}',this)">Copy</button></div><div class="message-text" id="call-vm-${id}">${esc(vm)}</div></div>`;
+  }
   const txt=buildText(name,vehicle,c,win,vi),subj=buildSubject(name,vehicle,c,win),email=buildEmailBody(name,vehicle,c,win,vi);
   return `<div class="msg-section"><div class="msg-section-head"><span class="msg-type-label">Text</span><button class="btn-copy-sm" onclick="copyEl('txt-${id}',this)">Copy</button></div><div class="message-text" id="txt-${id}">${esc(txt)}</div></div><div class="msg-section has-subject" style="margin-top:12px"><div class="msg-section-head"><span class="msg-type-label">Email</span><button class="btn-copy-sm" onclick="copyEl('email-${id}',this)">Copy</button></div><div class="email-subject" id="subj-${id}"><strong>Subject:</strong> ${esc(subj)}</div><div class="message-text" id="email-${id}">${nl2br(email)}</div></div>`;
 }
@@ -420,9 +477,9 @@ function addCard(){
   if(!vehicle){shake(vehicleEl);valid=false;}
   if(!valid)return;
   const id=++cardId,winLabel=WINDOWS[cat].find(w=>w.v===win)?.l||win;
-  const typeLabel={text:'Text',email:'Email',both:'Text + Email'}[msgType];
+  const typeLabel={text:'Text',email:'Email',both:'Text + Email',call:'Call Script'}[msgType];
   const total=TXT[cat][win].length;
-  const headerCopy=msgType!=='both'?`<button class="btn-copy" onclick="copyEl('${msgType==='email'?'email':'txt'}-${id}',this)">Copy</button>`:'';
+  const headerCopy=(msgType==='both'||msgType==='call')?'':`<button class="btn-copy" onclick="copyEl('${msgType==='email'?'email':'txt'}-${id}',this)">Copy</button>`;
   document.getElementById('empty-state')?.remove();
   document.getElementById('clear-bar').style.display='flex';
   const card=document.createElement('div');
@@ -479,6 +536,11 @@ function shake(el){el.classList.add('error');el.focus();setTimeout(()=>el.classL
 const spEl=document.getElementById('sp-name');
 spEl.value=localStorage.getItem('sp_name')||'Andrew Speitel';
 spEl.addEventListener('input',()=>localStorage.setItem('sp_name',spEl.value));
+
+const phEl=document.getElementById('sp-phone');
+phEl.value=localStorage.getItem('sp_phone')||'';
+phEl.addEventListener('input',()=>localStorage.setItem('sp_phone',phEl.value));
+
 document.getElementById('inp-name').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('inp-vehicle').focus();});
 document.getElementById('inp-vehicle').addEventListener('keydown',e=>{if(e.key==='Enter')addCard();});
 setCat('postsale');
